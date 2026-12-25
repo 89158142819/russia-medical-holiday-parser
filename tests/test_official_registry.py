@@ -61,6 +61,28 @@ class OfficialRegistryTests(unittest.TestCase):
             )
             workbook.close()
 
+    def test_ffoms_column_names_are_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "ffoms.xlsx"
+            pd.DataFrame([{
+                "SUBJ": "Республика Адыгея",
+                "NAM_MOP": "ГБУЗ Тахтамукайская ЦРБ",
+                "NAM_MOK": "Поликлиника",
+                "VID_MO": "Больница",
+                "JURADDRESS_ADDRESS": "аул Тахтамукай, ул. Ленина, 15",
+                "PHONE": "+7 000 000-00-00",
+                "EMAIL": "info@example.ru",
+                "UIDMO": "01202600300",
+                "DATEBEG": "02.09.2026",
+            }]).to_excel(source, index=False)
+            rows = load_official_registry(str(source))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["Регион"], "Республика Адыгея")
+            self.assertEqual(rows[0]["Клиника"], "ГБУЗ Тахтамукайская ЦРБ")
+            self.assertEqual(rows[0]["Филиал"], "Поликлиника")
+            self.assertEqual(rows[0]["Телефон"], "+7 000 000-00-00")
+            self.assertEqual(rows[0]["Код организации"], "01202600300")
+
 
 if __name__ == "__main__":
     unittest.main()
