@@ -1,22 +1,33 @@
 # Парсер медицинских учреждений России
 
-Первая версия собирает медицинские объекты из файла OpenStreetMap `.osm.pbf` и формирует Excel.
+Парсер собирает медицинские объекты из файла OpenStreetMap `.osm.pbf` и формирует Excel.
 
 ## Включённые категории
-- `amenity=hospital` — больницы
-- `amenity=clinic` — клиники
-- `amenity=dentist` — стоматологии
-- `healthcare=laboratory` — лаборатории
+- Больницы: `amenity=hospital`, `healthcare=hospital`
+- Клиники: `amenity=clinic`, `healthcare=clinic`
+- Стоматологии: `amenity=dentist`, `healthcare=dentist`
+- Лаборатории: `healthcare=laboratory`
+- Диагностические центры: `healthcare=medical_imaging`
+- Реабилитационные центры: `healthcare=rehabilitation`
+- Центры диализа: `healthcare=dialysis`
+- Хосписы: `healthcare=hospice`
+- Банки крови и пункты сдачи крови: `healthcare=blood_bank`, `healthcare=blood_donation`
+- Пункты забора анализов: `healthcare=sample_collection`
+- Центры вакцинации: `healthcare=vaccination_centre`
+- Родильные центры: `healthcare=birthing_centre`
+- Медицинские пункты: `amenity=health_post`
 
-**Исключено:** `amenity=doctors` — врачебные кабинеты.
+**Исключено:** `amenity=doctors` и `healthcare=doctor` — врачебные кабинеты. Исключение действует и при наличии дополнительных медицинских тегов.
+
+Категории основаны на схеме медицинских тегов OpenStreetMap. См. [ключ healthcare](https://wiki.openstreetmap.org/wiki/Key:healthcare) и [обзор Healthcare](https://wiki.openstreetmap.org/wiki/Healthcare).
 
 ## Обработка географических объектов
 - Узлы OSM обрабатываются как отдельные точки.
 - Ways обрабатываются с координатами их узлов.
 - Закрытые ways и multipolygon/boundary relations дополнительно проходят через механизм area pyosmium.
-- Чтобы не создавать повторную запись, area, построенные из ways, пропускаются: соответствующий way уже обрабатывается отдельно.
+- Area, построенные из ways, повторно не добавляются.
 - Для relation используется исходный OSM ID relation. Координата на карте рассчитывается как среднее координат внешних колец и является ориентировочной точкой, а не точным геометрическим центроидом.
-- Не все relations являются площадными объектами. Обычные relations без геометрии area в этой версии не выгружаются.
+- Обычные relations без площадной геометрии в этой версии не выгружаются.
 
 ## Важные ограничения
 1. OSM — открытая картографическая база, а не база праздничных опросов клиник.
