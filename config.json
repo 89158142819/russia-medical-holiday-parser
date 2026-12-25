@@ -3,7 +3,7 @@
   "output_xlsx": "output/medical_clinics_russia.xlsx",
   "include_nodes": true,
   "include_ways": true,
-  "include_relations": false,
+  "include_relations": true,
   "country": "Россия",
   "holiday_dates": [
     "2026-12-31",
