@@ -1,8 +1,7 @@
 """Извлечение медицинских организаций из OSM PBF.
 
 Поддерживаются узлы, ways и area, собранные pyosmium из закрытых ways
-и multipolygon/boundary relations. Врачебные кабинеты (amenity=doctors)
-намеренно исключены.
+и multipolygon/boundary relations. Врачебные кабинеты исключены.
 """
 from __future__ import annotations
 
@@ -14,9 +13,22 @@ import osmium
 
 CATEGORY_MAP = {
     ("amenity", "hospital"): "Больница",
+    ("healthcare", "hospital"): "Больница",
     ("amenity", "clinic"): "Клиника",
+    ("healthcare", "clinic"): "Клиника",
     ("amenity", "dentist"): "Стоматология",
+    ("healthcare", "dentist"): "Стоматология",
     ("healthcare", "laboratory"): "Лаборатория",
+    ("healthcare", "medical_imaging"): "Диагностический центр",
+    ("healthcare", "rehabilitation"): "Реабилитационный центр",
+    ("healthcare", "dialysis"): "Центр диализа",
+    ("healthcare", "hospice"): "Хоспис",
+    ("healthcare", "blood_bank"): "Банк крови",
+    ("healthcare", "blood_donation"): "Пункт сдачи крови",
+    ("healthcare", "sample_collection"): "Пункт забора анализов",
+    ("healthcare", "vaccination_centre"): "Центр вакцинации",
+    ("healthcare", "birthing_centre"): "Родильный центр",
+    ("amenity", "health_post"): "Медицинский пункт",
 }
 
 
@@ -29,6 +41,11 @@ def first(tags, *keys: str) -> str:
 
 
 def object_category(tags) -> str | None:
+    # Исключаем врачебные кабинеты, даже если на объекте есть дополнительные
+    # медицинские теги. healthcare=doctor — эквивалентная категория.
+    if tags.get("amenity") == "doctors" or tags.get("healthcare") == "doctor":
+        return None
+
     for (key, value), category in CATEGORY_MAP.items():
         if tags.get(key) == value:
             return category
@@ -50,7 +67,7 @@ class MedicalHandler(osmium.SimpleHandler):
     ):
         tags = obj.tags
         category = object_category(tags)
-        if not category or tags.get("amenity") == "doctors":
+        if not category:
             return
 
         source_id = object_id if object_id is not None else obj.id
@@ -99,12 +116,7 @@ class MedicalHandler(osmium.SimpleHandler):
             self._save(w, "way", lat, lon)
 
     def area(self, area):
-        """Сохраняет только area, построенные из relations.
-
-        Закрытые ways уже обрабатываются методом way(); повторно их не
-        добавляем. Координата relation — среднее координат внешних колец,
-        то есть ориентировочная точка для карты, а не точный центроид.
-        """
+        """Сохраняет area, построенные из relations, без дублей ways."""
         if area.from_way():
             return
 
@@ -133,7 +145,6 @@ def extract_pbf(pbf_path: str, output_jsonl: str | None = None) -> list[dict[str
 
     handler = MedicalHandler()
     # Наличие area() включает сборку закрытых ways и multipolygon relations.
-    # Файл читается повторно для построения геометрии relations.
     handler.apply_file(str(path), locations=True)
 
     records = list(handler.records.values())
