@@ -42,7 +42,7 @@ EXCLUDED_TERMS = (
 
 
 def _normalize_header(value: Any) -> str:
-    return re.sub(r"\\s+", " ", str(value or "").strip().lower().replace("ё", "е"))
+    return re.sub(r"\s+", " ", str(value or "").strip().lower().replace("ё", "е"))
 
 
 def _read_source(path: Path) -> pd.DataFrame:
@@ -69,7 +69,7 @@ def _map_columns(frame: pd.DataFrame) -> pd.DataFrame:
              if _normalize_header(alias) in normalized),
             None,
         )
-        mapped[target] = frame[source_col].astype(str).str.strip() if source_col else ""
+        mapped[target] = frame[source_col].astype(str).str.strip() if source_col else pd.Series("", index=frame.index)
     result = pd.DataFrame(mapped)
     for column in OUTPUT_COLUMNS:
         if column not in result:
