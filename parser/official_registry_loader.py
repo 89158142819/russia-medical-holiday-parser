@@ -1,8 +1,4 @@
-"""Импорт медицинских организаций из официальных реестров и каталогов.
-
-Модуль не обращается к сайтам с ограничениями на автоматизированное
-извлечение. Он обрабатывает локально полученные официальные CSV/XLSX-файлы.
-"""
+"""Импорт медицинских организаций из официальных CSV/XLSX-реестров."""
 from __future__ import annotations
 
 import argparse
@@ -13,31 +9,36 @@ from typing import Any
 import pandas as pd
 
 FIELD_ALIASES = {
-    "Регион": ["регион", "субъект рф", "субъект российской федерации", "область", "край", "республика", "subj"],
+    "Регион": ["регион", "субъект рф", "субъект российской федерации", "subj"],
     "Город": ["город", "населенный пункт", "населённый пункт", "муниципальное образование"],
     "Клиника": ["наименование", "наименование организации", "полное наименование", "медицинская организация", "название", "nam_mop"],
     "Филиал": ["филиал", "структурное подразделение", "обособленное подразделение", "nam_mok"],
+    "Категория": ["тип организации", "вид организации", "категория", "профиль", "тип", "vid_mo"],
     "Адрес": ["адрес", "место нахождения", "адрес места осуществления деятельности", "фактический адрес", "juraddress_address"],
     "Телефон": ["телефон", "контактный телефон", "номер телефона", "тел.", "phone"],
+    "Электронная почта": ["электронная почта", "e-mail", "email"],
     "Сайт": ["сайт", "официальный сайт", "веб-сайт", "website", "url"],
-    "Категория": ["тип организации", "вид организации", "категория", "профиль", "тип", "vid_mo"],
-    "Лицензия": ["номер лицензии", "лицензия", "регистрационный номер лицензии"],\n    "Электронная почта": ["электронная почта", "e-mail", "email"],\n    "ИНН": ["инн", "inn"],\n    "ОГРН": ["огрн", "ogrn"],\n    "Код организации": ["uidmo", "idmo", "код медицинской организации"],\n    "Дата начала записи": ["datebeg", "дата начала записи"],\n    "Дата окончания записи": ["dateend", "дата окончания записи"],
     "Обычный график": ["режим работы", "график работы", "часы работы", "время работы"],
+    "Лицензия": ["номер лицензии", "лицензия", "регистрационный номер лицензии"],
+    "ИНН": ["инн", "inn"],
+    "ОГРН": ["огрн", "ogrn"],
+    "Код организации": ["uidmo", "idmo", "код медицинской организации"],
+    "Дата начала записи": ["datebeg", "дата начала записи"],
+    "Дата окончания записи": ["dateend", "дата окончания записи"],
     "Источник": ["источник", "ссылка на источник", "url источника"],
 }
 
 OUTPUT_COLUMNS = [
     "Регион", "Город", "Клиника", "Филиал", "Категория", "Адрес",
-    "Телефон", "Сайт", "Обычный график", "Праздничный график",
-    "Статус праздничного графика", "Лицензия", "Источник",
-    "Дата проверки",
+    "Телефон", "Электронная почта", "Сайт", "Обычный график",
+    "Праздничный график", "Статус праздничного графика", "Лицензия",
+    "ИНН", "ОГРН", "Код организации", "Дата начала записи",
+    "Дата окончания записи", "Источник", "Дата проверки",
 ]
 
 EXCLUDED_TERMS = (
-    "врачебный кабинет",
-    "врачебные кабинеты",
-    "кабинет врача",
-    "кабинеты врачей",
+    "врачебный кабинет", "врачебные кабинеты",
+    "кабинет врача", "кабинеты врачей",
 )
 
 
@@ -62,17 +63,20 @@ def _read_source(path: Path) -> pd.DataFrame:
 
 def _map_columns(frame: pd.DataFrame) -> pd.DataFrame:
     normalized = {_normalize_header(col): col for col in frame.columns}
-    mapped: dict[str, pd.Series] = {}
+    mapped = {}
     for target, aliases in FIELD_ALIASES.items():
         source_col = next(
             (normalized[_normalize_header(alias)] for alias in aliases
              if _normalize_header(alias) in normalized),
             None,
         )
-        mapped[target] = frame[source_col].astype(str).str.strip() if source_col else pd.Series("", index=frame.index)
-    result = pd.DataFrame(mapped)
+        mapped[target] = (
+            frame[source_col].astype(str).str.strip()
+            if source_col else pd.Series("", index=frame.index)
+        )
+    result = pd.DataFrame(mapped, index=frame.index)
     for column in OUTPUT_COLUMNS:
-        if column not in result:
+        if column not in result.columns:
             result[column] = ""
     return result[OUTPUT_COLUMNS]
 
@@ -85,14 +89,12 @@ def _is_excluded(row: pd.Series) -> bool:
 
 
 def load_official_registry(source_path: str) -> list[dict[str, Any]]:
-    """Загружает официальный CSV/XLSX, нормализует поля и исключает кабинеты."""
+    """Загружает официальный CSV/XLSX, нормализует поля, исключает кабинеты."""
     path = Path(source_path)
     if not path.is_file():
         raise FileNotFoundError(f"Не найден файл реестра: {path}")
     frame = _map_columns(_read_source(path))
     frame = frame[~frame.apply(_is_excluded, axis=1)].copy()
-
-    # Отсутствие отдельного подтверждения никогда не трактуется как обычный график.
     frame["Праздничный график"] = ""
     frame["Статус праздничного графика"] = "Не найден"
     frame["Дата проверки"] = ""
@@ -113,7 +115,7 @@ def export_official_registry_excel(records: list[dict[str, Any]], output_path: s
         {"Показатель": "Праздничный график подтверждён", "Значение": int((frame["Статус праздничного графика"] == "Найден").sum())},
         {"Показатель": "Праздничный график не найден", "Значение": len(missing)},
         {"Показатель": "Правило", "Значение": "Обычный график не подменяет праздничный"},
-        {"Показатель": "Источник", "Значение": "Официальный реестр/каталог, указанный в исходном файле"},
+        {"Показатель": "Источник", "Значение": "Официальный реестр, указанный в исходном файле"},
     ])
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         frame.to_excel(writer, sheet_name="Все организации", index=False)
@@ -130,9 +132,7 @@ def export_official_registry_excel(records: list[dict[str, Any]], output_path: s
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Импорт медицинских организаций из официального CSV/XLSX-реестра"
-    )
+    parser = argparse.ArgumentParser(description="Импорт официального CSV/XLSX-реестра медицинских организаций")
     parser.add_argument("--input", required=True, help="Официальный CSV/XLSX-файл")
     parser.add_argument("--output", default="output/medical_clinics_russia.xlsx")
     args = parser.parse_args()
