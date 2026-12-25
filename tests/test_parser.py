@@ -9,15 +9,43 @@ from parser.excel_export import export_excel
 
 class ParserTests(unittest.TestCase):
     def test_supported_categories(self):
-        self.assertEqual(object_category({"amenity": "hospital"}), "Больница")
-        self.assertEqual(object_category({"amenity": "clinic"}), "Клиника")
-        self.assertEqual(object_category({"amenity": "dentist"}), "Стоматология")
-        self.assertEqual(object_category({"healthcare": "laboratory"}), "Лаборатория")
+        cases = [
+            ({"amenity": "hospital"}, "Больница"),
+            ({"healthcare": "hospital"}, "Больница"),
+            ({"amenity": "clinic"}, "Клиника"),
+            ({"healthcare": "clinic"}, "Клиника"),
+            ({"amenity": "dentist"}, "Стоматология"),
+            ({"healthcare": "dentist"}, "Стоматология"),
+            ({"healthcare": "laboratory"}, "Лаборатория"),
+            ({"healthcare": "medical_imaging"}, "Диагностический центр"),
+            ({"healthcare": "rehabilitation"}, "Реабилитационный центр"),
+            ({"healthcare": "dialysis"}, "Центр диализа"),
+            ({"healthcare": "hospice"}, "Хоспис"),
+            ({"healthcare": "blood_bank"}, "Банк крови"),
+            ({"healthcare": "blood_donation"}, "Пункт сдачи крови"),
+            ({"healthcare": "sample_collection"}, "Пункт забора анализов"),
+            ({"healthcare": "vaccination_centre"}, "Центр вакцинации"),
+            ({"healthcare": "birthing_centre"}, "Родильный центр"),
+            ({"amenity": "health_post"}, "Медицинский пункт"),
+        ]
+        for tags, expected in cases:
+            with self.subTest(tags=tags):
+                self.assertEqual(object_category(tags), expected)
 
-    def test_doctors_category_is_excluded(self):
-        self.assertIsNone(object_category({"amenity": "doctors"}))
+    def test_doctors_categories_are_excluded(self):
+        excluded = [
+            {"amenity": "doctors"},
+            {"healthcare": "doctor"},
+            {"amenity": "doctors", "healthcare": "hospital"},
+        ]
+        for tags in excluded:
+            with self.subTest(tags=tags):
+                self.assertIsNone(object_category(tags))
         handler = MedicalHandler()
-        obj = SimpleNamespace(id=1, tags={"amenity": "doctors", "name": "Не включать"})
+        obj = SimpleNamespace(
+            id=1,
+            tags={"amenity": "doctors", "name": "Не включать"},
+        )
         handler._save(obj, "node", 55.0, 37.0)
         self.assertEqual(handler.records, {})
 
