@@ -51,7 +51,7 @@ def load_confirmed_records(path: str) -> list[dict[str, Any]]:
             continue
         if not row["Клиника"] or not row["График работы 31.12.2026–10.01.2027"] or not re.match(r"^https?://", row["Источник"]):
             continue
-        if not any(token in row["График работы 31.12.2026–10.01.2027"].lower() for token in ("09:", "08:", "10:", "11:", "12:", "работает", "обычный режим", "запись на приём")):
+        if not any(token in row["График работы 31.12.2026–10.01.2027"].lower() for token in ("09:", "08:", "10:", "11:", "12:", "работает", "рабочий день", "рабочие дни", "круглосуточно", "обычный режим", "запись на приём")):
             continue
         result.append(row)
     seen = set()
