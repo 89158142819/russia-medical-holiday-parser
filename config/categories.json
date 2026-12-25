@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Больница",
+    "match": {
+      "amenity": "hospital"
+    }
+  },
+  {
+    "name": "Клиника",
+    "match": {
+      "amenity": "clinic"
+    }
+  },
+  {
+    "name": "Стоматология",
+    "match": {
+      "amenity": "dentist"
+    }
+  },
+  {
+    "name": "Лаборатория",
+    "match": {
+      "healthcare": "laboratory"
+    }
+  }
+]
