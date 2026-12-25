@@ -6,9 +6,21 @@
     }
   },
   {
+    "name": "Больница",
+    "match": {
+      "healthcare": "hospital"
+    }
+  },
+  {
     "name": "Клиника",
     "match": {
       "amenity": "clinic"
+    }
+  },
+  {
+    "name": "Клиника",
+    "match": {
+      "healthcare": "clinic"
     }
   },
   {
@@ -18,9 +30,75 @@
     }
   },
   {
+    "name": "Стоматология",
+    "match": {
+      "healthcare": "dentist"
+    }
+  },
+  {
     "name": "Лаборатория",
     "match": {
       "healthcare": "laboratory"
+    }
+  },
+  {
+    "name": "Диагностический центр",
+    "match": {
+      "healthcare": "medical_imaging"
+    }
+  },
+  {
+    "name": "Реабилитационный центр",
+    "match": {
+      "healthcare": "rehabilitation"
+    }
+  },
+  {
+    "name": "Центр диализа",
+    "match": {
+      "healthcare": "dialysis"
+    }
+  },
+  {
+    "name": "Хоспис",
+    "match": {
+      "healthcare": "hospice"
+    }
+  },
+  {
+    "name": "Банк крови",
+    "match": {
+      "healthcare": "blood_bank"
+    }
+  },
+  {
+    "name": "Пункт сдачи крови",
+    "match": {
+      "healthcare": "blood_donation"
+    }
+  },
+  {
+    "name": "Пункт забора анализов",
+    "match": {
+      "healthcare": "sample_collection"
+    }
+  },
+  {
+    "name": "Центр вакцинации",
+    "match": {
+      "healthcare": "vaccination_centre"
+    }
+  },
+  {
+    "name": "Родильный центр",
+    "match": {
+      "healthcare": "birthing_centre"
+    }
+  },
+  {
+    "name": "Медицинский пункт",
+    "match": {
+      "amenity": "health_post"
     }
   }
 ]
